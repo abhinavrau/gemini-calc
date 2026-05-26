@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gemini 2.5 Pro Pricing Calculator</title>
+    <title>Gemini Pricing Calculator</title>
     <!-- Load Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Load Inter font -->
@@ -39,13 +39,35 @@
 
         <!-- Header -->
         <header class="text-center mb-10">
-            <h1 class="text-3xl sm:text-4xl font-extrabold text-gray-800">Gemini 2.5 Pro Cost Estimator</h1>
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-gray-800">Gemini Cost Estimator</h1>
             <p class="text-lg text-gray-500 mt-2">Calculate your expected API costs for text generation.</p>
         </header>
 
         <main class="grid lg:grid-cols-3 gap-8">
             <!-- Left Column: Input Controls -->
             <div class="lg:col-span-2 space-y-8 p-6 bg-indigo-50 rounded-xl">
+                <!-- Model and Plan Selection -->
+                <div class="grid sm:grid-cols-2 gap-6">
+                    <div class="space-y-2">
+                        <label for="model-select" class="block text-sm font-medium text-gray-700">Model</label>
+                        <select id="model-select" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 bg-white">
+                            <option value="gemini-2.5-pro">Gemini 2.5 Pro</option>
+                            <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro Preview</option>
+                            <option value="gemini-3.5-flash">Gemini 3.5 Flash</option>
+                            <option value="gemini-3-flash-preview">Gemini 3 Flash Preview</option>
+                            <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash-Lite</option>
+                        </select>
+                    </div>
+                    <div class="space-y-2">
+                        <label for="plan-select" class="block text-sm font-medium text-gray-700">Pricing Plan</label>
+                        <select id="plan-select" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 text-gray-900 bg-white">
+                            <option value="standard">Standard</option>
+                            <option value="priority">Priority</option>
+                            <option value="flex">Flex/Batch</option>
+                        </select>
+                    </div>
+                </div>
+
                 <!-- Cases Input (Slider) -->
                 <div class="space-y-2">
                     <label for="cases-range" class="block text-sm font-medium text-gray-700 flex justify-between">
@@ -110,7 +132,7 @@
 
                 <!-- Pricing Legend -->
                 <div class="text-xs text-gray-500 p-4 bg-white rounded-lg border border-gray-200">
-                    <p class="font-semibold text-gray-700 mb-2">Gemini 2.5 Pro Pricing (Per 1 Million Tokens)</p>
+                    <p id="legend-title" class="font-semibold text-gray-700 mb-2">Gemini 2.5 Pro Pricing (Per 1 Million Tokens)</p>
                     <table class="w-full text-left">
                         <thead>
                             <tr>
@@ -149,17 +171,82 @@
             const M = 1000000; // One Million
             const TOKEN_LIMIT = 200000; // The threshold for the pricing tier
 
-            // Pricing Tiers (cost per 1 Million tokens in USD)
-            const PRICING_TIERS = {
-                SHORT: {
-                    input: 1.25,
-                    output: 10.00,
-                    tierName: "Short Prompt (≤ 200K Tokens)"
+            // Pricing Data (cost per 1 Million tokens in USD)
+            const MODEL_PRICING = {
+                "gemini-2.5-pro": {
+                    name: "Gemini 2.5 Pro",
+                    standard: {
+                        short: { input: 1.25, output: 10.00 },
+                        long: { input: 2.50, output: 15.00 }
+                    },
+                    priority: {
+                        short: { input: 2.25, output: 18.00 },
+                        long: { input: 4.50, output: 27.00 }
+                    },
+                    flex: {
+                        short: { input: 0.625, output: 5.00 },
+                        long: { input: 1.25, output: 7.50 }
+                    }
                 },
-                LONG: {
-                    input: 2.50,
-                    output: 15.00,
-                    tierName: "Long Prompt (> 200K Tokens)"
+                "gemini-3.1-pro-preview": {
+                    name: "Gemini 3.1 Pro Preview",
+                    standard: {
+                        short: { input: 2.00, output: 12.00 },
+                        long: { input: 4.00, output: 18.00 }
+                    },
+                    priority: {
+                        short: { input: 3.60, output: 21.60 },
+                        long: { input: 7.20, output: 32.40 }
+                    },
+                    flex: {
+                        short: { input: 1.00, output: 6.00 },
+                        long: { input: 2.00, output: 9.00 }
+                    }
+                },
+                "gemini-3.5-flash": {
+                    name: "Gemini 3.5 Flash",
+                    standard: {
+                        short: { input: 1.50, output: 9.00 },
+                        long: { input: 1.50, output: 9.00 }
+                    },
+                    priority: {
+                        short: { input: 2.70, output: 16.20 },
+                        long: { input: 2.70, output: 16.20 }
+                    },
+                    flex: {
+                        short: { input: 0.75, output: 4.50 },
+                        long: { input: 0.75, output: 4.50 } // Using Flex Global for simplicity as it covers <= and > 200k
+                    }
+                },
+                "gemini-3-flash-preview": {
+                    name: "Gemini 3 Flash Preview",
+                    standard: {
+                        short: { input: 0.50, output: 3.00 },
+                        long: { input: 0.50, output: 3.00 }
+                    },
+                    priority: {
+                        short: { input: 0.90, output: 5.40 },
+                        long: { input: 0.90, output: 5.40 }
+                    },
+                    flex: {
+                        short: { input: 0.25, output: 1.50 },
+                        long: { input: 0.25, output: 1.50 }
+                    }
+                },
+                "gemini-3.1-flash-lite": {
+                    name: "Gemini 3.1 Flash-Lite",
+                    standard: {
+                        short: { input: 0.25, output: 1.50 },
+                        long: { input: 0.25, output: 1.50 }
+                    },
+                    priority: {
+                        short: { input: 0.45, output: 2.70 },
+                        long: { input: 0.45, output: 2.70 }
+                    },
+                    flex: {
+                        short: { input: 0.125, output: 0.75 },
+                        long: { input: 0.125, output: 0.75 }
+                    }
                 }
             };
 
@@ -179,6 +266,8 @@
                 const cases = parseInt(document.getElementById('cases-range').value) || 0;
                 const avgInputTokens = parseInt(document.getElementById('input-tokens').value) || 0;
                 const avgOutputTokens = parseInt(document.getElementById('output-tokens').value) || 0;
+                const modelKey = document.getElementById('model-select').value;
+                const planKey = document.getElementById('plan-select').value;
 
                 if (cases === 0 || avgInputTokens === 0) {
                     document.getElementById('total-cost').innerText = formatCurrency(0);
@@ -188,12 +277,18 @@
                     return;
                 }
 
-                // 2. Determine Pricing Tier
-                let tier;
+                // 2. Determine Pricing Tier and Rates
+                const modelData = MODEL_PRICING[modelKey];
+                const planData = modelData[planKey];
+                let rates;
+                let tierName = modelData.name + " (" + planKey.charAt(0).toUpperCase() + planKey.slice(1) + ") - ";
+
                 if (avgInputTokens <= TOKEN_LIMIT) {
-                    tier = PRICING_TIERS.SHORT;
+                    rates = planData.short;
+                    tierName += "Short Prompt (≤ 200K Tokens)";
                 } else {
-                    tier = PRICING_TIERS.LONG;
+                    rates = planData.long;
+                    tierName += "Long Prompt (> 200K Tokens)";
                 }
 
                 // 3. Calculate Totals
@@ -202,15 +297,31 @@
 
                 // 4. Calculate Cost
                 // Cost = (Total Input Tokens / 1M) * Input Rate + (Total Output Tokens / 1M) * Output Rate
-                const inputCost = (totalInputTokens / M) * tier.input;
-                const outputCost = (totalOutputTokens / M) * tier.output;
+                const inputCost = (totalInputTokens / M) * rates.input;
+                const outputCost = (totalOutputTokens / M) * rates.output;
                 const totalCost = inputCost + outputCost;
 
                 // 5. Update UI
                 document.getElementById('total-cost').innerText = formatCurrency(totalCost);
                 document.getElementById('total-input-tokens').innerText = formatNumber(totalInputTokens);
                 document.getElementById('total-output-tokens').innerText = formatNumber(totalOutputTokens);
-                document.getElementById('pricing-tier').innerText = tier.tierName;
+                document.getElementById('pricing-tier').innerText = tierName;
+
+                // Also update the legend title and rates
+                document.getElementById('legend-title').innerText = `${modelData.name} Pricing (Per 1 Million Tokens, ${planKey.charAt(0).toUpperCase() + planKey.slice(1)} Plan)`;
+                const tbody = document.querySelector('table tbody');
+                tbody.innerHTML = `
+                    <tr>
+                        <td class="py-1">≤ 200K Tokens</td>
+                        <td class="py-1 font-mono">${formatCurrency(planData.short.input)}</td>
+                        <td class="py-1 font-mono">${formatCurrency(planData.short.output)}</td>
+                    </tr>
+                    <tr>
+                        <td class="py-1">> 200K Tokens</td>
+                        <td class="py-1 font-mono">${formatCurrency(planData.long.input)}</td>
+                        <td class="py-1 font-mono">${formatCurrency(planData.long.output)}</td>
+                    </tr>
+                `;
             }
 
             // Use window.onload to ensure DOM elements and functions are ready before attaching listeners
@@ -234,6 +345,8 @@
                 casesRange.addEventListener('input', updateCasesDisplayAndCalculate);
                 inputTokensInput.addEventListener('input', calculateCost);
                 outputTokensInput.addEventListener('input', calculateCost);
+                document.getElementById('model-select').addEventListener('change', calculateCost);
+                document.getElementById('plan-select').addEventListener('change', calculateCost);
             };
         })(); // End of IIFE
     </script>
